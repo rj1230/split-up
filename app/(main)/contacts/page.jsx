@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
 import { useConvexQuery } from "@/hooks/use-convex-query";
@@ -9,31 +9,25 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Plus, Users, User } from "lucide-react";
-import { CreateGroupModal} from "./_components/create-group-modal";
+import { CreateGroupModal } from "./_components/create-group-modal";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
 
-const ContactPage = () => {
+// ✅ Separated into its own component
+const ContactPageContent = () => {
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
-
   const { data, isLoading } = useConvexQuery(api.contacts.getAllContacts);
-
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-const searchParams = useSearchParams();
-
-useEffect(() => {
-  const createGroupParam = searchParams.get("createGroup");
-
-   if (createGroupParam === "true") {
-     setIsCreateGroupModalOpen(true);
-
-    const url = new URL(window.location.href);
-    url.searchParams.delete("createGroup");
-
-    router.replace(url.pathname + url.search); // removes query param from URL
-  }
-}, [searchParams, router]);
+  useEffect(() => {
+    const createGroupParam = searchParams.get("createGroup");
+    if (createGroupParam === "true") {
+      setIsCreateGroupModalOpen(true);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("createGroup");
+      router.replace(url.pathname + url.search);
+    }
+  }, [searchParams, router]);
 
   if (isLoading) {
     return (
@@ -49,7 +43,7 @@ useEffect(() => {
     <div className="container mx-auto py-18">
       <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between mb-6">
         <h1 className="text-5xl gradient-title">Contacts</h1>
-        <Button onClick={() => setIsCreateGroupModalOpen(true)}> {/* ✅ fixed */}
+        <Button onClick={() => setIsCreateGroupModalOpen(true)}>
           <Plus className="mr-1 h-4 w-4" />
           Create Group
         </Button>
@@ -78,15 +72,11 @@ useEffect(() => {
                         <div className="flex items-center gap-3">
                           <Avatar className="h-10 w-10">
                             <AvatarImage src={user.imageUrl} />
-                            <AvatarFallback>
-                              {user.name.charAt(0)}
-                            </AvatarFallback>
+                            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                           </Avatar>
                           <div>
                             <p className="font-medium">{user.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {user.email}
-                            </p>
+                            <p className="text-sm text-muted-foreground">{user.email}</p>
                           </div>
                         </div>
                       </div>
@@ -123,9 +113,7 @@ useEffect(() => {
                           </div>
                           <div>
                             <p className="font-medium">{group.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {group.memberCount} members
-                            </p>
+                            <p className="text-sm text-muted-foreground">{group.memberCount} members</p>
                           </div>
                         </div>
                       </div>
@@ -138,13 +126,21 @@ useEffect(() => {
         </div>
       </div>
 
-      {/* Create Group Modal */}
       <CreateGroupModal
-        isOpen={isCreateGroupModalOpen}          
-        onClose={() => setIsCreateGroupModalOpen(false)}  
+        isOpen={isCreateGroupModalOpen}
+        onClose={() => setIsCreateGroupModalOpen(false)}
         onSuccess={(groupId) => { router.push(`/groups/${groupId}`); }}
       />
     </div>
+  );
+};
+
+// ✅ Wrap in Suspense here
+const ContactPage = () => {
+  return (
+    <Suspense fallback={<div className="container mx-auto py-12"><BarLoader width={"100%"} color="#36d7b7" /></div>}>
+      <ContactPageContent />
+    </Suspense>
   );
 };
 
